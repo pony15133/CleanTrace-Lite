@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.db
+.cleansetrace.db
+cleansetrace.db
+.pytest_cache/
+.mypy_cache/
