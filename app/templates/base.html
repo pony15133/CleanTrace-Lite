@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}CleanTrace Lite{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181c23;
+      --panel-2: #1f2530;
+      --text: #e6e8eb;
+      --muted: #9aa3b2;
+      --accent: #4f8cff;
+      --accent-2: #2a6df4;
+      --border: #2a3140;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+      --bad: #e74c3c;
+      --crit: #c0392b;
+      --protected: #6c7a89;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    header nav a {
+      color: var(--muted);
+      text-decoration: none;
+      margin-right: 18px;
+      font-size: 14px;
+    }
+    header nav a:hover, header nav a.active { color: var(--text); }
+    main { max-width: 1100px; margin: 28px auto; padding: 0 24px; }
+    h2 { margin-top: 0; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 22px;
+    }
+    .row { display: flex; gap: 18px; flex-wrap: wrap; }
+    .row > .card { flex: 1 1 320px; }
+
+    input[type=text], input[type=url], input[type=email], textarea {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    button, .btn {
+      background: var(--accent);
+      color: white;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover, .btn:hover { background: var(--accent-2); }
+    .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--bad); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; }
+    tr:last-child td { border-bottom: 0; }
+    td a { color: var(--accent); text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .pill.low { background: rgba(46,204,113,0.15); color: var(--ok); }
+    .pill.medium { background: rgba(241,196,15,0.15); color: var(--warn); }
+    .pill.high { background: rgba(231,76,60,0.15); color: var(--bad); }
+    .pill.critical { background: rgba(192,57,43,0.2); color: var(--crit); }
+    .pill.protected { background: rgba(108,122,137,0.18); color: var(--protected); }
+    .pill.open { background: rgba(79,140,255,0.15); color: var(--accent); }
+
+    .muted { color: var(--muted); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    pre {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .notice {
+      background: rgba(79,140,255,0.08);
+      border: 1px solid rgba(79,140,255,0.3);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .notice.ok { background: rgba(46,204,113,0.08); border-color: rgba(46,204,113,0.3); }
+    .notice.warn { background: rgba(241,196,15,0.08); border-color: rgba(241,196,15,0.35); }
+    form.inline { display: inline; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CleanTrace Lite</h1>
+    <nav>
+      <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">Dashboard</a>
+      <a href="/config" class="{% if request.url.path == '/config' %}active{% endif %}">Configuration</a>
+      <a href="/api/urls" target="_blank">JSON</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - CleanTrace Lite{% endblock %}
+{% block content %}
+  <div class="card">
+    <h2>Add a URL to monitor</h2>
+    <p class="muted">
+      Paste a single URL. The app will fetch and scan it on demand and
+      assign a risk score from 1 to 10.
+    </p>
+    <form action="/urls" method="post">
+      <label for="url">URL</label>
+      <input id="url" type="url" name="url" placeholder="https://example.com/profile" required />
+      <label for="notes">Notes (optional)</label>
+      <input id="notes" type="text" name="notes" placeholder="Where you found it, why it matters, etc." />
+      <div style="margin-top: 14px;"><button type="submit">Add URL</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="toolbar" style="justify-content: space-between;">
+      <h2 style="margin: 0;">Monitored URLs <span class="muted">({{ total }})</span></h2>
+      <span class="muted" style="font-size: 13px;">
+        Configured identifiers: {{ config.name_list|length }} name(s),
+        {{ config.email_list|length }} email(s),
+        {{ config.phone_list|length }} phone(s),
+        {{ config.username_list|length }} username(s).
+        Whitelist: {{ config.whitelist_list|length }} domain(s).
+      </span>
+    </div>
+
+    {% if urls %}
+      <table>
+        <thead>
+          <tr>
+            <th>URL</th>
+            <th>Status</th>
+            <th>Risk</th>
+            <th>Last scanned</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in urls %}
+            <tr>
+              <td>
+                <a href="/urls/{{ u.id }}">{{ u.url }}</a>
+                <div class="muted" style="font-size: 12px;">{{ u.domain }}</div>
+              </td>
+              <td>
+                {% if u.status == 'PROTECTED_ACTIVE' %}
+                  <span class="pill protected">PROTECTED_ACTIVE</span>
+                  <div class="muted" style="font-size: 11px; margin-top: 4px;">monitor-only</div>
+                {% else %}
+                  <span class="pill open">OPEN_ACTIVE</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if u.last_risk_score is not none %}
+                  {% set lbl = severity_label(u.last_risk_score) %}
+                  <span class="pill {{ lbl }}">{{ u.last_risk_score }}/10 · {{ lbl }}</span>
+                {% else %}
+                  <span class="muted">not scanned</span>
+                {% endif %}
+              </td>
+              <td class="muted">
+                {% if u.last_scanned_at %}
+                  {{ u.last_scanned_at.strftime('%Y-%m-%d %H:%M') }} UTC
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <form class="inline" action="/urls/{{ u.id }}/scan" method="post">
+                  <button class="btn secondary" type="submit">Scan</button>
+                </form>
+                <form class="inline" action="/urls/{{ u.id }}/delete" method="post"
+                      onsubmit="return confirm('Delete this URL and all its scans?');">
+                  <button class="btn danger" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">No URLs yet. Add one above to get started.</div>
+    {% endif %}
+  </div>
+{% endblock %}

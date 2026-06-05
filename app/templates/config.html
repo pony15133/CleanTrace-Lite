@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Configuration - CleanTrace Lite{% endblock %}
+{% block content %}
+  {% if saved %}
+    <div class="notice ok">Configuration saved.</div>
+  {% endif %}
+
+  <div class="card">
+    <h2>What to look for</h2>
+    <p class="muted">
+      Enter one value per line. Names and usernames are matched
+      case-insensitively as substrings. Emails are matched literally.
+      Phone numbers are matched on digits, ignoring spaces and punctuation.
+    </p>
+
+    <form action="/config" method="post">
+      <div class="grid-2">
+        <div>
+          <label for="names">Names</label>
+          <textarea id="names" name="names" placeholder="Jane Doe&#10;J. Doe">{{ config.names }}</textarea>
+        </div>
+        <div>
+          <label for="emails">Emails</label>
+          <textarea id="emails" name="emails" placeholder="jane@example.com">{{ config.emails }}</textarea>
+        </div>
+        <div>
+          <label for="phones">Phone numbers</label>
+          <textarea id="phones" name="phones" placeholder="+1 555 123 4567">{{ config.phones }}</textarea>
+        </div>
+        <div>
+          <label for="usernames">Usernames / handles</label>
+          <textarea id="usernames" name="usernames" placeholder="jdoe&#10;@janedoe">{{ config.usernames }}</textarea>
+        </div>
+      </div>
+
+      <h2 style="margin-top: 28px;">Whitelisted domains (PROTECTED_ACTIVE)</h2>
+      <p class="muted">
+        Any URL whose host equals or is a subdomain of an entry below is
+        marked <span class="pill protected">PROTECTED_ACTIVE</span> and treated as
+        monitor-only: the page is not scraped for matches and takedown
+        drafts are disabled. Useful for sites you control or trust
+        (LinkedIn profile, your own blog, etc).
+      </p>
+      <label for="whitelisted_domains">Domains (one per line)</label>
+      <textarea id="whitelisted_domains" name="whitelisted_domains"
+                placeholder="linkedin.com&#10;mypersonalsite.com">{{ config.whitelisted_domains }}</textarea>
+
+      <h2 style="margin-top: 28px;">Your contact details (for takedown drafts)</h2>
+      <div class="grid-2">
+        <div>
+          <label for="requester_name">Your name</label>
+          <input id="requester_name" type="text" name="requester_name" value="{{ config.requester_name }}" />
+        </div>
+        <div>
+          <label for="requester_email">Your reply-to email</label>
+          <input id="requester_email" type="email" name="requester_email" value="{{ config.requester_email }}" />
+        </div>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <button type="submit">Save configuration</button>
+        <a class="btn secondary" href="/">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}{{ url_row.url }} - CleanTrace Lite{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="toolbar" style="justify-content: space-between;">
+      <div>
+        <h2 style="margin: 0;">{{ url_row.url }}</h2>
+        <div class="muted" style="font-size: 13px;">
+          {{ url_row.domain }} ·
+          added {{ url_row.created_at.strftime('%Y-%m-%d %H:%M') }} UTC
+        </div>
+      </div>
+      <div>
+        {% if url_row.status == 'PROTECTED_ACTIVE' %}
+          <span class="pill protected">PROTECTED_ACTIVE · monitor-only</span>
+        {% else %}
+          <span class="pill open">OPEN_ACTIVE</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if url_row.notes %}
+      <p class="muted" style="margin-top: 12px;"><strong>Notes:</strong> {{ url_row.notes }}</p>
+    {% endif %}
+
+    {% if url_row.status == 'PROTECTED_ACTIVE' %}
+      <div class="notice warn" style="margin-top: 14px;">
+        This URL's domain is whitelisted. Scans will be recorded but content
+        will not be scraped for matches, and takedown drafts are disabled.
+      </div>
+    {% endif %}
+
+    <div class="toolbar" style="margin-top: 14px;">
+      <form class="inline" action="/urls/{{ url_row.id }}/scan" method="post">
+        <button type="submit">Run scan now</button>
+      </form>
+      {% if url_row.status != 'PROTECTED_ACTIVE' %}
+        <form class="inline" action="/urls/{{ url_row.id }}/takedown" method="post">
+          <button class="btn secondary" type="submit">Generate takedown draft</button>
+        </form>
+      {% endif %}
+      <a class="btn secondary" href="/">Back to dashboard</a>
+      <form class="inline" action="/urls/{{ url_row.id }}/delete" method="post"
+            onsubmit="return confirm('Delete this URL and all its scans?');">
+        <button class="btn danger" type="submit">Delete</button>
+      </form>
+    </div>
+  </div>
+
+  {% if latest_scan %}
+    <div class="card">
+      <h2>Latest scan</h2>
+      <div class="grid-2">
+        <div>
+          <label>Risk score</label>
+          {% set lbl = severity_label(latest_scan.risk_score) %}
+          <span class="pill {{ lbl }}">{{ latest_scan.risk_score }}/10 · {{ lbl }}</span>
+        </div>
+        <div>
+          <label>HTTP status</label>
+          <span class="mono">
+            {% if latest_scan.fetch_error %}
+              error
+            {% elif latest_scan.http_status %}
+              {{ latest_scan.http_status }}
+            {% else %}
+              —
+            {% endif %}
+          </span>
+        </div>
+        <div>
+          <label>Page title</label>
+          <span>{{ latest_scan.page_title or '—' }}</span>
+        </div>
+        <div>
+          <label>Scanned at</label>
+          <span>{{ latest_scan.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</span>
+        </div>
+      </div>
+
+      {% if latest_scan.fetch_error %}
+        <div class="notice warn" style="margin-top: 12px;">
+          Fetch error: <span class="mono">{{ latest_scan.fetch_error }}</span>
+        </div>
+      {% endif %}
+
+      <div style="margin-top: 16px;">
+        <strong>Match counts:</strong>
+        names <span class="mono">{{ latest_scan.name_hits }}</span> ·
+        emails <span class="mono">{{ latest_scan.email_hits }}</span> ·
+        phones <span class="mono">{{ latest_scan.phone_hits }}</span> ·
+        usernames <span class="mono">{{ latest_scan.username_hits }}</span>
+      </div>
+
+      {% if latest_scan.matches %}
+        <h3 style="margin-top: 22px;">Matches</h3>
+        <table>
+          <thead>
+            <tr><th>Category</th><th>Value</th><th>Snippet</th></tr>
+          </thead>
+          <tbody>
+            {% for m in latest_scan.matches %}
+              <tr>
+                <td><span class="pill open">{{ m.category }}</span></td>
+                <td class="mono">{{ m.value }}</td>
+                <td class="muted">{{ m.snippet }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% elif not latest_scan.protected and not latest_scan.fetch_error %}
+        <p class="muted" style="margin-top: 12px;">
+          No configured identifiers were found in this page.
+        </p>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card empty">
+      No scans yet. Click "Run scan now" to fetch this URL and score it.
+    </div>
+  {% endif %}
+
+  {% if scans|length > 1 %}
+    <div class="card">
+      <h2>Scan history</h2>
+      <table>
+        <thead>
+          <tr><th>When</th><th>Risk</th><th>Names</th><th>Emails</th><th>Phones</th><th>Usernames</th><th>HTTP</th></tr>
+        </thead>
+        <tbody>
+          {% for s in scans %}
+            <tr>
+              <td class="muted">{{ s.created_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC</td>
+              <td>
+                {% set lbl = severity_label(s.risk_score) %}
+                <span class="pill {{ lbl }}">{{ s.risk_score }}/10</span>
+              </td>
+              <td class="mono">{{ s.name_hits }}</td>
+              <td class="mono">{{ s.email_hits }}</td>
+              <td class="mono">{{ s.phone_hits }}</td>
+              <td class="mono">{{ s.username_hits }}</td>
+              <td class="mono">
+                {% if s.fetch_error %}err{% elif s.http_status %}{{ s.http_status }}{% else %}—{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <div class="card" id="drafts">
+    <h2>Takedown drafts</h2>
+    <div class="notice">
+      Drafts are generated locally and stored in SQLite. CleanTrace Lite
+      <strong>never sends email</strong> &mdash; copy the draft and send it
+      yourself if you want to act on it.
+    </div>
+
+    {% if drafts %}
+      {% for d in drafts %}
+        <div style="margin-bottom: 18px;">
+          <div class="muted" style="font-size: 13px;">
+            Created {{ d.created_at.strftime('%Y-%m-%d %H:%M') }} UTC
+          </div>
+          <div><strong>To:</strong> <span class="mono">{{ d.to_address }}</span></div>
+          <div><strong>Subject:</strong> {{ d.subject }}</div>
+          <pre>{{ d.body }}</pre>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">
+        {% if url_row.status == 'PROTECTED_ACTIVE' %}
+          Takedown drafts are disabled for whitelisted URLs.
+        {% else %}
+          No drafts yet. Use "Generate takedown draft" above to create one.
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
