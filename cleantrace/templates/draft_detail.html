@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Takedown Draft — CleanTrace Lite{% endblock %}
+{% block page_title %}Takedown Draft{% endblock %}
+
+{% block content %}
+
+<div class="alert alert-warning">
+  ⚠️ This is a <strong>DRAFT</strong>. It has never been sent and will not be sent automatically.
+  Review all content carefully before using it.
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+    <div>
+      <div class="text-muted text-small">Generated</div>
+      <div>{{ draft.generated_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Status</div>
+      <span class="badge badge-pending">DRAFT — NOT SENT</span>
+    </div>
+  </div>
+
+  <hr />
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:4px;">Target URL</div>
+      <a href="{{ draft.tracked_url.url }}" target="_blank" rel="noopener"
+         style="word-break:break-all;font-size:0.875rem;">{{ draft.tracked_url.url }}</a>
+    </div>
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:4px;">Suggested Recipient</div>
+      <div style="font-size:0.875rem;font-weight:600;">{{ draft.recipient_hint or 'Unknown' }}</div>
+      <div class="text-muted text-small">(Verify this address before use)</div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Subject Line</label>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 14px;font-size:0.875rem;">
+      {{ draft.subject }}
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Email Body</label>
+    <pre>{{ draft.body }}</pre>
+  </div>
+
+  <div class="flex gap-2" style="flex-wrap:wrap;margin-top:8px;">
+    <a href="/urls/{{ draft.tracked_url.id }}" class="btn btn-secondary">← Back to URL</a>
+    <a href="/takedowns" class="btn btn-ghost">All Drafts</a>
+    <button onclick="copyDraft()" class="btn btn-primary">📋 Copy to Clipboard</button>
+  </div>
+</div>
+
+<script>
+function copyDraft() {
+  const subject = {{ draft.subject | tojson }};
+  const body = {{ draft.body | tojson }};
+  const text = "To: " + {{ (draft.recipient_hint or '') | tojson }} + "\nSubject: " + subject + "\n\n" + body;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('button[onclick="copyDraft()"]');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy to Clipboard', 2000);
+  });
+}
+</script>
+
+{% endblock %}

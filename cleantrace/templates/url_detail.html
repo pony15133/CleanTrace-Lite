@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}URL Detail — CleanTrace Lite{% endblock %}
+{% block page_title %}URL Detail{% endblock %}
+
+{% block content %}
+
+{% set msg = request.query_params.get('msg') %}
+{% if msg == 'draft_created' %}
+  <div class="alert alert-success">Takedown draft generated.</div>
+{% endif %}
+
+<!-- URL header -->
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:4px;">Tracked URL</div>
+      <div style="font-size:1rem;font-weight:600;word-break:break-all;">
+        <a href="{{ tracked.url }}" target="_blank" rel="noopener">{{ tracked.url }}</a>
+      </div>
+      <div class="text-muted text-small mt-1">Domain: {{ tracked.domain }}</div>
+    </div>
+    <div class="flex gap-2" style="flex-wrap:wrap;">
+      <form method="post" action="/urls/{{ tracked.id }}/scan">
+        <button class="btn btn-secondary" type="submit">⟳ Re-scan</button>
+      </form>
+      <form method="post" action="/urls/{{ tracked.id }}/delete"
+            onsubmit="return confirm('Remove this URL and all its data?')">
+        <button class="btn btn-danger" type="submit">Delete URL</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Latest result summary -->
+  {% if tracked.latest_result %}
+  {% set r = tracked.latest_result %}
+  <hr />
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px;">
+    <div>
+      <div class="text-muted text-small">Risk Score</div>
+      <div style="font-size:1.6rem;font-weight:700;color:{{ risk_color(r.risk_label) }};">
+        {{ r.risk_score }}/10
+      </div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Risk Level</div>
+      <div style="margin-top:4px;">
+        {% if r.is_whitelisted %}
+          <span class="badge badge-protected">PROTECTED_ACTIVE</span>
+        {% else %}
+          {% set lbl = r.risk_label | lower %}
+          <span class="badge badge-{{ lbl }}">{{ r.risk_label }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Total Matches</div>
+      <div style="font-size:1.6rem;font-weight:700;">{{ r.total_matches }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">HTTP Status</div>
+      <div style="font-size:1.6rem;font-weight:700;">{{ r.http_status or '—' }}</div>
+    </div>
+    <div>
+      <div class="text-muted text-small">Last Scanned</div>
+      <div class="text-small">{{ r.scanned_at.strftime('%Y-%m-%d %H:%M') }}</div>
+    </div>
+  </div>
+
+  <!-- Matches breakdown -->
+  {% if r.total_matches > 0 %}
+  <hr />
+  <div class="card-title">Matched PII</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">
+    {% for category, items in r.matches.items() %}
+    {% if items %}
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:6px;text-transform:capitalize;">{{ category }}</div>
+      {% for item in items %}
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;margin-bottom:4px;font-size:0.85rem;">
+        {{ item }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Page excerpt -->
+  {% if r.page_excerpt %}
+  <hr />
+  <div class="card-title">Page Excerpt</div>
+  <div style="font-size:0.83rem;color:var(--text-muted);background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:12px 14px;line-height:1.6;">
+    {{ r.page_excerpt }}
+  </div>
+  {% endif %}
+
+  <!-- Generate takedown button -->
+  {% if not r.is_whitelisted and r.total_matches > 0 %}
+  <hr />
+  <form method="post" action="/takedowns/generate/{{ r.id }}">
+    <button class="btn btn-primary" type="submit">📧 Generate Takedown Draft</button>
+  </form>
+  {% endif %}
+
+  {% elif tracked.status == 'error' %}
+  <hr />
+  <div class="alert alert-error">
+    <strong>Scan Error:</strong> {{ tracked.error_message or 'Unknown error' }}
+  </div>
+  {% else %}
+  <hr />
+  <div class="text-muted">No scan results yet. Click Re-scan to start.</div>
+  {% endif %}
+</div>
+
+<!-- Scan history -->
+{% if results | length > 1 %}
+<div class="card">
+  <div class="card-title">Scan History</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Risk</th>
+          <th>Score</th>
+          <th>Matches</th>
+          <th>HTTP</th>
+          <th>Title</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td class="text-small">{{ r.scanned_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            {% if r.is_whitelisted %}
+              <span class="badge badge-protected">PROTECTED</span>
+            {% else %}
+              {% set lbl = r.risk_label | lower %}
+              <span class="badge badge-{{ lbl }}">{{ r.risk_label }}</span>
+            {% endif %}
+          </td>
+          <td>{{ r.risk_score }}/10</td>
+          <td>{{ r.total_matches }}</td>
+          <td class="text-muted">{{ r.http_status or '—' }}</td>
+          <td class="text-muted truncate">{{ r.page_title or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Takedown drafts for this URL -->
+{% if drafts %}
+<div class="card">
+  <div class="card-title">Takedown Drafts for This URL</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Generated</th>
+          <th>Recipient Hint</th>
+          <th>Subject</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in drafts %}
+        <tr>
+          <td class="text-small">{{ d.generated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td class="text-muted text-small">{{ d.recipient_hint }}</td>
+          <td class="truncate text-small">{{ d.subject }}</td>
+          <td><a href="/takedowns/{{ d.id }}" class="btn btn-ghost btn-sm">View Draft</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

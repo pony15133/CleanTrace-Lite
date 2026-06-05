@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Takedown Drafts — CleanTrace Lite{% endblock %}
+{% block page_title %}Takedown Drafts{% endblock %}
+
+{% block content %}
+
+<div class="alert alert-info">
+  These drafts are generated automatically for high-risk URLs but are <strong>never sent</strong>.
+  Review each draft carefully, edit the recipient address, and send manually when appropriate.
+</div>
+
+<div class="card">
+  <div class="card-title">{{ drafts | length }} Draft{% if drafts | length != 1 %}s{% endif %}</div>
+
+  {% if drafts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Generated</th>
+          <th>URL</th>
+          <th>Recipient Hint</th>
+          <th>Subject</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in drafts %}
+        <tr>
+          <td class="text-small">{{ d.generated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            <a href="{{ d.tracked_url.url }}" target="_blank" rel="noopener"
+               class="truncate text-small" title="{{ d.tracked_url.url }}">
+              {{ d.tracked_url.url }}
+            </a>
+          </td>
+          <td class="text-muted text-small">{{ d.recipient_hint or '—' }}</td>
+          <td class="truncate text-small">{{ d.subject }}</td>
+          <td><a href="/takedowns/{{ d.id }}" class="btn btn-ghost btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">📧</div>
+    <div>No takedown drafts yet.</div>
+    <div class="text-small mt-1">
+      Drafts are auto-generated for high-risk URLs, or you can create one manually from a URL's detail page.
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
