@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CleanTrace Lite</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f6f8fb;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 2rem auto;
+            padding: 0 1rem 2rem;
+        }
+        h1 {
+            margin-bottom: 0.3rem;
+        }
+        .subtitle {
+            margin-top: 0;
+            color: #4b5563;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .card {
+            background: white;
+            border: 1px solid #dbe3ef;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+        }
+        .card h2 {
+            margin-top: 0;
+            font-size: 1.1rem;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        input, select, button, textarea {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 0.55rem 0.65rem;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        button {
+            background: #1d4ed8;
+            color: white;
+            cursor: pointer;
+            border: none;
+        }
+        button:hover {
+            background: #1e40af;
+        }
+        .button-secondary {
+            background: #475569;
+        }
+        .button-secondary:hover {
+            background: #334155;
+        }
+        .flash {
+            margin: 1rem 0;
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+        }
+        .flash.ok {
+            background: #ecfdf3;
+            border-color: #86efac;
+            color: #166534;
+        }
+        .flash.error {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            letter-spacing: 0.02em;
+        }
+        .status-PROTECTED_ACTIVE { background: #dbeafe; color: #1e3a8a; }
+        .status-ACTION_RECOMMENDED { background: #fee2e2; color: #991b1b; }
+        .status-NO_MATCH { background: #dcfce7; color: #166534; }
+        .status-FETCH_ERROR { background: #fef3c7; color: #92400e; }
+        .status-UNKNOWN { background: #e5e7eb; color: #1f2937; }
+        .url-item, .history-item {
+            border: 1px solid #dbe3ef;
+            border-radius: 8px;
+            padding: 0.8rem;
+            margin-bottom: 0.75rem;
+            background: #ffffff;
+        }
+        code {
+            background: #f3f4f6;
+            padding: 0.2rem 0.35rem;
+            border-radius: 4px;
+        }
+        ul {
+            margin: 0.35rem 0 0.75rem 1.1rem;
+            padding: 0;
+        }
+        details {
+            margin-top: 0.5rem;
+        }
+        pre {
+            white-space: pre-wrap;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.75rem;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+        th, td {
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 0.45rem 0.35rem;
+        }
+        .small-note {
+            color: #475569;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>CleanTrace Lite</h1>
+    <p class="subtitle">Track manually added URLs, detect configured personal indicators, score risk (1-10), and generate takedown drafts without sending.</p>
+
+    {% if flash_message %}
+        <div class="flash {{ flash_level }}">{{ flash_message }}</div>
+    {% endif %}
+
+    <div class="grid">
+        <div class="card">
+            <h2>Add URL</h2>
+            <form action="/urls" method="post">
+                <input type="text" name="url" placeholder="https://example.com/profile" required>
+                <button type="submit">Save URL</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Add Indicator</h2>
+            <form action="/indicators" method="post">
+                <select name="indicator_type" required>
+                    {% for item in indicator_types %}
+                        <option value="{{ item }}">{{ item }}</option>
+                    {% endfor %}
+                </select>
+                <input type="text" name="indicator_value" placeholder="e.g. jane.doe@email.com" required>
+                <button type="submit">Save Indicator</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Whitelist Domain</h2>
+            <form action="/whitelist" method="post">
+                <input type="text" name="domain" placeholder="trusted-domain.com" required>
+                <button type="submit">Mark PROTECTED_ACTIVE</button>
+            </form>
+            <p class="small-note">Whitelisted domains are always monitor-only.</p>
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 1rem;">
+        <h2>Bulk Actions</h2>
+        <form action="/scan-all" method="post">
+            <button class="button-secondary" type="submit">Scan All URLs</button>
+        </form>
+    </div>
+
+    <div class="grid" style="margin-top: 1rem;">
+        <div class="card">
+            <h2>Configured Indicators</h2>
+            {% if indicators %}
+                <ul>
+                    {% for indicator in indicators %}
+                        <li><code>{{ indicator.type }}</code> — {{ indicator.value }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No indicators configured yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Whitelisted Domains</h2>
+            {% if whitelist_domains %}
+                <ul>
+                    {% for domain in whitelist_domains %}
+                        <li><code>{{ domain.domain }}</code> (PROTECTED_ACTIVE)</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No whitelisted domains yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card" style="margin-top: 1rem;">
+        <h2>URL Monitoring</h2>
+        {% if url_rows %}
+            {% for row in url_rows %}
+                {% set scan = row.latest_scan %}
+                <div class="url-item">
+                    <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                        <strong>{{ row.url.url }}</strong>
+                        <form action="/scan/{{ row.url.id }}" method="post" style="display:inline;">
+                            <button type="submit">Scan</button>
+                        </form>
+                    </div>
+
+                    {% if scan %}
+                        {% set status_class = "status-" + scan.status %}
+                        <p>
+                            <span class="status-badge {{ status_class }}">{{ scan.status }}</span>
+                            &nbsp; Risk Score: <strong>{{ scan.risk_score }}/10</strong>
+                            {% if scan.monitor_only %}&nbsp;|&nbsp;<strong>Monitor-only</strong>{% endif %}
+                        </p>
+                        <p class="small-note">
+                            HTTP: {{ scan.http_status if scan.http_status is not none else "N/A" }}
+                            {% if scan.fetch_error %} | Fetch error: {{ scan.fetch_error }}{% endif %}
+                        </p>
+
+                        {% if row.findings %}
+                            <ul>
+                                {% for finding in row.findings %}
+                                    <li><code>{{ finding.type }}</code> {{ finding.value }} ({{ finding.match_count }} match{{ "es" if finding.match_count > 1 else "" }})</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="small-note">No configured indicators matched in the latest scan.</p>
+                        {% endif %}
+
+                        <details>
+                            <summary>Takedown Email Draft (never sent automatically)</summary>
+                            <pre>Subject: {{ scan.takedown_subject }}
+
+{{ scan.takedown_body }}</pre>
+                        </details>
+                    {% else %}
+                        <p class="small-note">No scans yet.</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No URLs yet. Add one above to begin monitoring.</p>
+        {% endif %}
+    </div>
+
+    <div class="card" style="margin-top: 1rem;">
+        <h2>Recent Scan History</h2>
+        {% if scan_history %}
+            <table>
+                <thead>
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>URL</th>
+                    <th>Status</th>
+                    <th>Risk</th>
+                    <th>Monitor-only</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for scan in scan_history %}
+                    <tr class="history-item">
+                        <td>{{ scan.scanned_at }}</td>
+                        <td>{{ scan.url }}</td>
+                        <td>{{ scan.status }}</td>
+                        <td>{{ scan.risk_score }}/10</td>
+                        <td>{{ "Yes" if scan.monitor_only else "No" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No scan records available.</p>
+        {% endif %}
+    </div>
+</div>
+</body>
+</html>
