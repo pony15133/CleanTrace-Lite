@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ app_name }} — Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --accent: #3d9eff;
+      --danger: #ff6b6b;
+      --ok: #5cdb95;
+      --warn: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #152238 0%, #0f1419 100%);
+    }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+    form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    input, select, button {
+      font: inherit;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    button {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary { background: transparent; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .status-SCANNED { background: #1e3a5f; color: var(--accent); }
+    .status-PROTECTED_ACTIVE { background: #1e4030; color: var(--ok); }
+    .status-ERROR { background: #4a2020; color: var(--danger); }
+    .status-PENDING { background: #3a3520; color: var(--warn); }
+    .risk-high { color: var(--danger); font-weight: 700; }
+    .risk-low { color: var(--ok); }
+    .findings { font-size: 0.85rem; color: var(--muted); }
+    .draft {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    .draft pre {
+      white-space: pre-wrap;
+      margin: 0.5rem 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 800px) { .grid-2 { grid-template-columns: 1fr; } }
+    ul.compact { list-style: none; padding: 0; margin: 0; }
+    ul.compact li { padding: 0.35rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .tag { color: var(--accent); font-size: 0.75rem; margin-right: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ app_name }}</h1>
+    <p>Monitor URLs for exposed personal data · SQLite-backed · Takedown drafts are never sent</p>
+  </header>
+  <main>
+    <div class="grid-2">
+      <section>
+        <h2>Monitor targets</h2>
+        <form action="/targets/add" method="post">
+          <select name="kind" required>
+            <option value="name">Name</option>
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="username">Username</option>
+          </select>
+          <input type="text" name="value" placeholder="Value to detect" required style="flex:1; min-width:160px;">
+          <button type="submit">Add target</button>
+        </form>
+        <ul class="compact">
+          {% for t in targets %}
+          <li><span class="tag">{{ t.kind }}</span>{{ t.value }}</li>
+          {% else %}
+          <li>No targets configured yet.</li>
+          {% endfor %}
+        </ul>
+      </section>
+      <section>
+        <h2>Whitelisted domains</h2>
+        <form action="/whitelist/add" method="post">
+          <input type="text" name="domain" placeholder="example.com" required style="flex:1;">
+          <button type="submit">Add domain</button>
+        </form>
+        <ul class="compact">
+          {% for w in whitelist %}
+          <li>{{ w.domain }} <span class="tag">PROTECTED_ACTIVE</span></li>
+          {% else %}
+          <li>No whitelisted domains.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <section>
+      <h2>URLs</h2>
+      <form action="/urls/add" method="post">
+        <input type="url" name="url" placeholder="https://example.com/page" required style="flex:1; min-width:240px;">
+        <button type="submit">Add &amp; scan URL</button>
+      </form>
+      <table>
+        <thead>
+          <tr>
+            <th>URL</th>
+            <th>Status</th>
+            <th>Risk</th>
+            <th>Findings</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in urls %}
+          {% set e = row.entry %}
+          <tr>
+            <td>
+              <a href="{{ e.url }}" target="_blank" rel="noopener" style="color:var(--accent)">{{ e.url[:60] }}{% if e.url|length > 60 %}…{% endif %}</a>
+              <div class="findings">{{ e.domain }}{% if e.monitor_only %} · monitor-only{% endif %}</div>
+            </td>
+            <td><span class="badge status-{{ e.status.value }}">{{ e.status.value }}</span></td>
+            <td>
+              {% if e.risk_score is not none %}
+              <span class="{% if e.risk_score >= 7 %}risk-high{% else %}risk-low{% endif %}">{{ e.risk_score }}/10</span>
+              {% else %}—{% endif %}
+            </td>
+            <td class="findings">
+              {% for f in row.findings %}
+              {{ f.kind }}: {{ f.value }} (×{{ f.count }})<br>
+              {% else %}
+              {% if e.fetch_error %}Error: {{ e.fetch_error[:80] }}{% else %}None{% endif %}
+              {% endfor %}
+            </td>
+            <td>
+              <form action="/urls/{{ e.id }}/rescan" method="post" style="margin:0;">
+                <button type="submit" class="secondary">Rescan</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5">No URLs added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Takedown email drafts</h2>
+      <p class="findings">Drafts are stored locally and are never emailed automatically.</p>
+      {% for d in drafts %}
+      <div class="draft">
+        <strong>{{ d.subject }}</strong>
+        <div class="findings">URL entry #{{ d.url_entry_id }} · {{ d.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+        <pre>{{ d.body }}</pre>
+      </div>
+      {% else %}
+      <p class="findings">No drafts yet. Drafts appear when a non-whitelisted URL contains configured targets.</p>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>
