@@ -367,7 +367,11 @@ def dashboard(request: Request) -> HTMLResponse:
     context["request"] = request
     context["flash_message"] = request.query_params.get("message", "")
     context["flash_level"] = request.query_params.get("level", "ok")
-    return templates.TemplateResponse("dashboard.html", context)
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context=context,
+    )
 
 
 @app.post("/urls")
