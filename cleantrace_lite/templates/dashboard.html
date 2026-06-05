@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CleanTrace Lite</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">CleanTrace Lite</p>
+          <h1>Personal info exposure monitor</h1>
+          <p class="lede">
+            Add URLs, scan pages for configured names, emails, phone numbers,
+            and usernames, then keep draft-only takedown notes in SQLite.
+          </p>
+        </div>
+      </header>
+
+      {% if message %}
+        <div class="alert success">{{ message }}</div>
+      {% endif %}
+      {% if error %}
+        <div class="alert error">{{ error }}</div>
+      {% endif %}
+
+      <section class="grid">
+        <article class="card">
+          <h2>Add URL</h2>
+          <form action="/urls" method="post">
+            <label for="url">URL to fetch and scan</label>
+            <input id="url" name="url" type="url" placeholder="https://example.com/profile" required>
+            <button type="submit">Scan URL</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <h2>Configured identifiers</h2>
+          <form action="/watch-terms" method="post" class="inline-form">
+            <label for="term_type">Type</label>
+            <select id="term_type" name="term_type">
+              {% for term_type in term_types %}
+                <option value="{{ term_type }}">{{ term_type|capitalize }}</option>
+              {% endfor %}
+            </select>
+            <label for="value">Value</label>
+            <input id="value" name="value" placeholder="Jane Doe" required>
+            <button type="submit">Save</button>
+          </form>
+
+          {% if watch_terms %}
+            <ul class="pill-list">
+              {% for term in watch_terms %}
+                <li>{{ term.term_type }}: {{ term.value }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty">No identifiers configured yet.</p>
+          {% endif %}
+        </article>
+
+        <article class="card">
+          <h2>Protected domains</h2>
+          <p class="hint">Protected domains are marked PROTECTED_ACTIVE and monitor-only.</p>
+          <form action="/whitelist" method="post">
+            <label for="domain">Domain</label>
+            <input id="domain" name="domain" placeholder="example.com" required>
+            <button type="submit">Whitelist</button>
+          </form>
+
+          {% if whitelisted_domains %}
+            <ul class="pill-list">
+              {% for domain in whitelisted_domains %}
+                <li>{{ domain.domain }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty">No protected domains configured yet.</p>
+          {% endif %}
+        </article>
+      </section>
+
+      <section class="card scans">
+        <div class="section-heading">
+          <h2>Stored URL scans</h2>
+          <span>{{ scans|length }} record{% if scans|length != 1 %}s{% endif %}</span>
+        </div>
+
+        {% if scans %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>URL</th>
+                  <th>Status</th>
+                  <th>Risk</th>
+                  <th>Matches</th>
+                  <th>Draft / note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for scan in scans %}
+                  <tr>
+                    <td>
+                      <a href="{{ scan.url }}" target="_blank" rel="noreferrer">{{ scan.url }}</a>
+                      <small>{{ scan.domain }} · HTTP {{ scan.http_status or "n/a" }} · {{ scan.fetched_at or scan.created_at }}</small>
+                      {% if scan.error %}
+                        <small class="error-text">{{ scan.error }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <span class="badge {{ scan.status|lower }}">{{ scan.status }}</span>
+                      {% if scan.monitor_only %}
+                        <span class="badge monitor">monitor-only</span>
+                      {% endif %}
+                    </td>
+                    <td><strong>{{ scan.risk_score }}/10</strong></td>
+                    <td>
+                      {% if scan.matches %}
+                        <ul class="matches">
+                          {% for match in scan.matches %}
+                            <li>
+                              <strong>{{ match.type }}</strong>: {{ match.value }}
+                              {% if match.excerpt %}
+                                <small>{{ match.excerpt }}</small>
+                              {% endif %}
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        <span class="muted">No configured identifiers found.</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if scan.takedown_draft %}
+                        <textarea readonly>{{ scan.takedown_draft }}</textarea>
+                      {% else %}
+                        <span class="muted">No draft generated.</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="empty">Add a URL to create the first scan record.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

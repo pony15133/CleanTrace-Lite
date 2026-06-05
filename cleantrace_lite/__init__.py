@@ -1,0 +1,5 @@
+"""CleanTrace Lite FastAPI application."""
+
+__all__ = ["create_app"]
+
+from .main import create_app
