@@ -29,9 +29,9 @@ def create_app(db_path: str | os.PathLike[str] | None = None, fetcher: Fetcher |
     @app.get("/")
     async def dashboard(request: Request, message: str = "", error: str = ""):
         return templates.TemplateResponse(
+            request,
             "dashboard.html",
             {
-                "request": request,
                 "message": message,
                 "error": error,
                 "scans": database.list_scans(),
