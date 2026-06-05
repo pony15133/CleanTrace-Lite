@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CleanTrace Lite{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Stats row -->
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.total }}</div>
+    <div class="stat-label">Total URLs</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:#f87171;">{{ stats.critical }}</div>
+    <div class="stat-label">Critical Risk</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:#fb923c;">{{ stats.high }}</div>
+    <div class="stat-label">High Risk</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:#93c5fd;">{{ stats.protected }}</div>
+    <div class="stat-label">Protected</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:var(--text-muted);">{{ stats.pending }}</div>
+    <div class="stat-label">Pending Scan</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:var(--text-muted);">{{ stats.error }}</div>
+    <div class="stat-label">Errors</div>
+  </div>
+</div>
+
+<!-- Quick add URL -->
+<div class="card">
+  <div class="card-title">Quick Add URL</div>
+  <form method="post" action="/urls/add">
+    <div class="form-row">
+      <input type="url" name="url" placeholder="https://example.com/page" required />
+      <input type="hidden" name="auto_scan" value="true" />
+      <button type="submit" class="btn btn-primary">+ Add &amp; Scan</button>
+    </div>
+  </form>
+</div>
+
+<!-- Recent URLs -->
+<div class="card">
+  <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+    <span>Recent URLs</span>
+    <div class="flex gap-2">
+      <form method="post" action="/urls/scan-all" style="display:inline;">
+        <button class="btn btn-secondary btn-sm" type="submit">⟳ Scan All</button>
+      </form>
+      <a href="/urls" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+  </div>
+
+  {% if urls %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>URL</th>
+          <th>Domain</th>
+          <th>Risk</th>
+          <th>Matches</th>
+          <th>Last Scanned</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in urls[:10] %}
+        {% set r = u.latest_result %}
+        <tr>
+          <td>
+            <a href="{{ u.url }}" target="_blank" rel="noopener" class="truncate" title="{{ u.url }}">{{ u.url }}</a>
+          </td>
+          <td class="text-muted">{{ u.domain }}</td>
+          <td>
+            {% if u.status == 'pending' %}
+              <span class="badge badge-pending">Pending</span>
+            {% elif u.status == 'scanning' %}
+              <span class="badge badge-scanning">Scanning…</span>
+            {% elif u.status == 'error' %}
+              <span class="badge badge-error">Error</span>
+            {% elif r %}
+              {% set lbl = r.risk_label | lower %}
+              {% if r.is_whitelisted %}
+                <span class="badge badge-protected">PROTECTED</span>
+              {% elif lbl == 'critical' %}
+                <span class="badge badge-critical">{{ r.risk_label }} · {{ r.risk_score }}</span>
+              {% elif lbl == 'high' %}
+                <span class="badge badge-high">{{ r.risk_label }} · {{ r.risk_score }}</span>
+              {% elif lbl == 'medium' %}
+                <span class="badge badge-medium">{{ r.risk_label }} · {{ r.risk_score }}</span>
+              {% elif lbl == 'low' %}
+                <span class="badge badge-low">{{ r.risk_label }} · {{ r.risk_score }}</span>
+              {% else %}
+                <span class="badge badge-clean">Clean</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td class="text-muted">
+            {% if r %}{{ r.total_matches }}{% else %}—{% endif %}
+          </td>
+          <td class="text-muted text-small">
+            {% if u.last_scanned_at %}{{ u.last_scanned_at.strftime('%Y-%m-%d %H:%M') }}{% else %}—{% endif %}
+          </td>
+          <td>
+            <a href="/urls/{{ u.id }}" class="btn btn-ghost btn-sm">Details</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">🔍</div>
+    <div>No URLs tracked yet. Add your first URL above.</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Profile summary -->
+{% if profile %}
+<div class="card">
+  <div class="card-title">Monitoring Profile — {{ profile.label }}</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;">
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:6px;">Names</div>
+      {% if profile.names %}
+        {% for n in profile.names %}<div>{{ n }}</div>{% endfor %}
+      {% else %}<div class="text-muted">None configured</div>{% endif %}
+    </div>
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:6px;">Emails</div>
+      {% if profile.emails %}
+        {% for e in profile.emails %}<div>{{ e }}</div>{% endfor %}
+      {% else %}<div class="text-muted">None configured</div>{% endif %}
+    </div>
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:6px;">Phone Numbers</div>
+      {% if profile.phones %}
+        {% for p in profile.phones %}<div>{{ p }}</div>{% endfor %}
+      {% else %}<div class="text-muted">None configured</div>{% endif %}
+    </div>
+    <div>
+      <div class="text-muted text-small" style="margin-bottom:6px;">Usernames</div>
+      {% if profile.usernames %}
+        {% for u in profile.usernames %}<div>{{ u }}</div>{% endfor %}
+      {% else %}<div class="text-muted">None configured</div>{% endif %}
+    </div>
+  </div>
+  <div class="mt-2">
+    <a href="/settings" class="btn btn-secondary btn-sm">Edit Profile</a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
